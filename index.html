@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Калькулятор НДС 22%</title>
+  <style>
+    :root {
+      --bg-1: #060816;
+      --bg-2: #0b1020;
+      --panel: rgba(15, 20, 36, 0.78);
+      --panel-strong: rgba(18, 24, 43, 0.92);
+      --line: rgba(255, 255, 255, 0.08);
+      --line-soft: rgba(255, 255, 255, 0.05);
+      --text: #f5f7ff;
+      --muted: rgba(195, 203, 224, 0.72);
+      --muted-soft: rgba(195, 203, 224, 0.5);
+      --accent: #7cc7ff;
+      --accent-2: #5ea7ff;
+      --accent-glow: rgba(108, 170, 255, 0.18);
+      --success: #8be7c6;
+      --shadow: 0 24px 80px rgba(0, 0, 0, 0.45);
+      --radius-xl: 32px;
+      --radius-lg: 20px;
+      --radius-md: 16px;
+      --radius-sm: 12px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      font-family: Inter, Arial, sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(94, 167, 255, 0.12), transparent 32%),
+        radial-gradient(circle at top right, rgba(124, 199, 255, 0.08), transparent 26%),
+        linear-gradient(145deg, var(--bg-1), var(--bg-2) 55%, #0a1325 100%);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      min-height: 100svh;
+      padding: 28px;
+      color: var(--text);
+      overflow-x: hidden;
+      overflow-y: auto;
+    }
+
+    body::before,
+    body::after {
+      content: '';
+      position: fixed;
+      inset: auto;
+      width: 320px;
+      height: 320px;
+      border-radius: 50%;
+      filter: blur(70px);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    body::before {
+      top: -90px;
+      left: -90px;
+      background: rgba(78, 135, 255, 0.14);
+    }
+
+    body::after {
+      right: -100px;
+      bottom: -110px;
+      background: rgba(79, 224, 184, 0.08);
+    }
+
+    .shell {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 470px;
+      margin: auto;
+      border-radius: calc(var(--radius-xl) + 4px);
+      padding: 1px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.16), rgba(255,255,255,0.04));
+      box-shadow: var(--shadow);
+    }
+
+    .wrapper {
+      width: 100%;
+      padding: 30px 20px 22px;
+      border-radius: var(--radius-xl);
+      background:
+        linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01)),
+        var(--panel);
+      backdrop-filter: blur(22px) saturate(130%);
+      -webkit-backdrop-filter: blur(22px) saturate(130%);
+      animation: fadeInUp 0.7s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .wrapper::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(124, 199, 255, 0.04), transparent 32%, transparent 68%, rgba(124, 199, 255, 0.03));
+      pointer-events: none;
+    }
+
+    .container {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      min-height: 28px;
+      margin-bottom: 4px;
+    }
+
+    
+
+    .help-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .help-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.035);
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: default;
+      user-select: none;
+      transition: all 0.2s ease;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
+    }
+
+    .help-wrap:hover .help-btn,
+    .help-wrap:focus-within .help-btn {
+      color: var(--text);
+      border-color: rgba(124, 199, 255, 0.28);
+      background: rgba(124, 199, 255, 0.08);
+      box-shadow: 0 0 0 6px rgba(124, 199, 255, 0.08);
+    }
+
+    .tooltip {
+      position: absolute;
+      top: calc(100% + 12px);
+      right: 0;
+      width: 292px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(11, 16, 30, 0.98);
+      border: 1px solid rgba(255,255,255,0.08);
+      color: var(--text);
+      font-size: 13px;
+      line-height: 1.5;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.38);
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(-6px);
+      transition: all 0.22s ease;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .tooltip::before {
+      content: '';
+      position: absolute;
+      top: -6px;
+      right: 10px;
+      width: 10px;
+      height: 10px;
+      background: rgba(11, 16, 30, 0.98);
+      border-left: 1px solid rgba(255,255,255,0.08);
+      border-top: 1px solid rgba(255,255,255,0.08);
+      transform: rotate(45deg);
+    }
+
+    .help-wrap:hover .tooltip,
+    .help-wrap:focus-within .tooltip {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+    }
+
+    .headline {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      align-items: center;
+      text-align: center;
+      margin-bottom: 4px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 30px;
+      line-height: 1.05;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: var(--text);
+      text-wrap: balance;
+    }
+
+    .subtitle {
+      max-width: 330px;
+      margin: 0;
+      color: var(--muted-soft);
+      font-size: 14px;
+      line-height: 1.45;
+      text-wrap: balance;
+    }
+
+    .mode-group,
+    .action-group {
+      display: flex;
+      gap: 10px;
+    }
+
+    button,
+    input {
+      width: 100%;
+      height: 48px;
+      border-radius: 14px;
+      font-size: 15px;
+      transition: all 0.2s ease;
+      font-family: inherit;
+    }
+
+    button {
+      border: none;
+      cursor: pointer;
+      color: white;
+      background: linear-gradient(135deg, var(--accent-2), #4d8df5);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.08);
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+    }
+
+    .mode-btn,
+    .secondary-btn,
+    .history-clear,
+    .clear-input-btn {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--line);
+      color: var(--muted);
+      box-shadow: none;
+    }
+
+    .mode-btn {
+      font-weight: 600;
+    }
+
+    .mode-btn.active {
+      background: linear-gradient(135deg, rgba(124, 199, 255, 0.2), rgba(94, 167, 255, 0.18));
+      border-color: rgba(124, 199, 255, 0.28);
+      color: var(--text);
+      box-shadow: 0 12px 30px rgba(94, 167, 255, 0.12), inset 0 1px 0 rgba(255,255,255,0.08);
+    }
+
+    .input-wrap {
+      position: relative;
+    }
+
+    input {
+      border: 1px solid var(--line);
+      background: rgba(9, 14, 27, 0.8);
+      color: var(--text);
+      outline: none;
+      padding: 0 46px 0 16px;
+      font-variant-numeric: tabular-nums;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.03);
+    }
+
+    input::placeholder {
+      color: rgba(195, 203, 224, 0.34);
+    }
+
+    input:focus {
+      border-color: rgba(124, 199, 255, 0.34);
+      box-shadow: 0 0 0 5px rgba(124, 199, 255, 0.08), inset 0 1px 0 rgba(255,255,255,0.03);
+      background: rgba(10, 16, 30, 0.92);
+    }
+
+    .clear-input-btn {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 26px;
+      height: 26px;
+      min-width: 26px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      opacity: 0;
+      pointer-events: none;
+      visibility: hidden;
+      font-size: 14px;
+    }
+
+    .clear-input-btn.visible {
+      opacity: 1;
+      pointer-events: auto;
+      visibility: visible;
+    }
+
+    .clear-input-btn:hover {
+      transform: translateY(-50%);
+      color: var(--text);
+      border-color: rgba(255,255,255,0.14);
+      background: rgba(255,255,255,0.06);
+    }
+
+    .result,
+    .history {
+      padding: 18px;
+      border-radius: var(--radius-lg);
+      background: var(--panel-strong);
+      border: 1px solid var(--line);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.03);
+    }
+
+    .result {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .result::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(124, 199, 255, 0.06), transparent 28%, transparent 70%, rgba(124, 199, 255, 0.04));
+      pointer-events: none;
+    }
+
+    .section-title {
+      margin: 0 0 12px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: rgba(195, 203, 224, 0.58);
+    }
+
+    .result-grid {
+      display: grid;
+      gap: 10px;
+    }
+
+    .result-row {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+
+    .result-row:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .result-label {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .result-value {
+      color: var(--text);
+      font-weight: 600;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+
+    .result-row.total .result-label {
+      color: rgba(244, 247, 255, 0.88);
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .result-row.total {
+      border-radius: 16px;
+      margin-top: 2px;
+      padding: 14px 14px;
+      background: linear-gradient(135deg, rgba(124, 199, 255, 0.08), rgba(94, 167, 255, 0.04));
+      border: 1px solid rgba(124, 199, 255, 0.12);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .result-row.total .result-label {
+      color: rgba(244, 247, 255, 0.88);
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .result-row.total .result-value {
+      font-size: 26px;
+      font-weight: 700;
+      color: white;
+      text-shadow: 0 0 22px rgba(124, 199, 255, 0.18);
+    }
+
+    
+
+    .copy-success {
+      min-height: 18px;
+      color: var(--success);
+      font-size: 13px;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    .copy-success.show { opacity: 1; }
+
+    .save-mobile-btn {
+      display: none;
+    }
+
+    @media (hover: none), (pointer: coarse) {
+      .save-mobile-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+    }
+
+    .history-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .history-clear {
+      width: auto;
+      min-width: 140px;
+      height: 36px;
+      padding: 0 14px;
+      font-size: 13px;
+    }
+
+    .secondary-btn,
+    .history-clear {
+      color: var(--text);
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 250px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .history-list::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    .history-list::-webkit-scrollbar-thumb {
+      background: rgba(255,255,255,0.08);
+      border-radius: 999px;
+    }
+
+    .history-item {
+      padding: 13px 14px;
+      border-radius: var(--radius-md);
+      background: rgba(255,255,255,0.025);
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+
+    .history-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .history-mode {
+      color: var(--accent);
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .history-values {
+      display: grid;
+      gap: 4px;
+      color: rgba(235, 240, 252, 0.92);
+      font-size: 13px;
+      line-height: 1.5;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .empty-history {
+      color: var(--muted);
+      font-size: 14px;
+      padding: 4px 0 2px;
+    }
+
+        @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(18px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (max-width: 520px) {
+      html {
+        -webkit-text-size-adjust: 100%;
+      }
+
+      body {
+        padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+        align-items: flex-start;
+        justify-content: center;
+        min-height: 100svh;
+      }
+
+      .shell {
+        max-width: 100%;
+      }
+
+      .wrapper {
+        padding: 20px 14px 16px;
+        border-radius: 24px;
+      }
+
+      h1 { font-size: 26px; }
+      .subtitle { font-size: 13px; }
+
+      .mode-group,
+      .action-group,
+      .history-header,
+      .history-top,
+      .result-row {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .result-value { text-align: left; }
+      .history-clear,
+      .save-mobile-btn { width: 100%; }
+      .tooltip { width: 240px; }
+      .result-row.total .result-value { font-size: 24px; }
+
+      input,
+      button {
+        -webkit-appearance: none;
+        appearance: none;
+      }
+
+      input {
+        font-size: 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="wrapper">
+      <div class="container">
+        <div class="topbar">
+<div class="help-wrap" tabindex="0">
+            <div class="help-btn">?</div>
+            <div class="tooltip">Авторасчёт работает сразу. Нажмите Enter, чтобы сохранить результат в историю.</div>
+          </div>
+        </div>
+
+        <div class="headline">
+          <h1>Калькулятор НДС 22%</h1>
+          <p class="subtitle">Автоматический расчёт суммы с НДС и выделение НДС из итоговой суммы</p>
+        </div>
+
+        <div class="mode-group">
+          <button id="addBtn" class="mode-btn active" type="button">Добавить НДС</button>
+          <button id="extractBtn" class="mode-btn" type="button">Выделить НДС</button>
+        </div>
+
+        <div class="input-wrap">
+          <input id="amount" type="number" placeholder="Введите сумму" step="0.01" inputmode="decimal" autocomplete="off">
+          <button id="clearInputBtn" class="clear-input-btn" type="button" aria-label="Очистить поле">×</button>
+        </div>
+
+        <div id="result" class="result" style="display:none;"></div>
+
+        <div id="resultActions" class="action-group" style="display:none;">
+          <button id="copyBtn" class="secondary-btn" type="button">Скопировать результат</button>
+          <button id="saveMobileBtn" class="secondary-btn save-mobile-btn" type="button">Сохранить в историю</button>
+        </div>
+
+        <div id="copySuccess" class="copy-success">Результат скопирован</div>
+
+        <div class="history">
+          <div class="history-header">
+            <div class="section-title" style="margin:0;">История расчётов</div>
+            <button id="clearHistoryBtn" class="history-clear" type="button">Очистить историю</button>
+          </div>
+          <div id="historyList" class="history-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let mode = 'add';
+    let lastComputed = null;
+    let lastResultText = '';
+
+    const historyKey = 'vatCalculator22History';
+    const input = document.getElementById('amount');
+    const resultEl = document.getElementById('result');
+    const resultActionsEl = document.getElementById('resultActions');
+    const historyListEl = document.getElementById('historyList');
+    const copySuccessEl = document.getElementById('copySuccess');
+    const clearInputBtn = document.getElementById('clearInputBtn');
+    const addBtn = document.getElementById('addBtn');
+    const extractBtn = document.getElementById('extractBtn');
+    const copyBtn = document.getElementById('copyBtn');
+    const saveMobileBtn = document.getElementById('saveMobileBtn');
+    const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+
+    function formatCurrency(value) {
+      return new Intl.NumberFormat('ru-RU', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      }).format(value) + ' ₽';
+    }
+
+    function formatDate(date) {
+      return new Intl.DateTimeFormat('ru-RU', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      }).format(date);
+    }
+
+    function getHistory() {
+      try {
+        return JSON.parse(localStorage.getItem(historyKey)) || [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveHistory(history) {
+      localStorage.setItem(historyKey, JSON.stringify(history));
+    }
+
+    function renderHistory() {
+      const history = getHistory();
+
+      if (!history.length) {
+        historyListEl.innerHTML = '<div class="empty-history">История пока пуста</div>';
+        return;
+      }
+
+      historyListEl.innerHTML = history.map(item => `
+        <div class="history-item">
+          <div class="history-top">
+            <span class="history-mode">${item.modeLabel}</span>
+            <span>${item.date}</span>
+          </div>
+          <div class="history-values">
+            <div>База: ${item.base}</div>
+            <div>НДС 22%: ${item.vat}</div>
+            <div>Итого: ${item.total}</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function addToHistory(entry) {
+      const history = getHistory();
+      const last = history[0];
+      const isDuplicate = last && last.modeLabel === entry.modeLabel && last.base === entry.base && last.vat === entry.vat && last.total === entry.total;
+      if (isDuplicate) return;
+      history.unshift(entry);
+      saveHistory(history.slice(0, 10));
+      renderHistory();
+    }
+
+    function showCopyMessage() {
+      copySuccessEl.classList.add('show');
+      clearTimeout(showCopyMessage.timer);
+      showCopyMessage.timer = setTimeout(() => copySuccessEl.classList.remove('show'), 1500);
+    }
+
+    function hideCopyMessage() {
+      copySuccessEl.classList.remove('show');
+    }
+
+    function updateModeButtons() {
+      addBtn.classList.toggle('active', mode === 'add');
+      extractBtn.classList.toggle('active', mode === 'extract');
+    }
+
+    function updateClearInputVisibility() {
+      clearInputBtn.classList.toggle('visible', input.value.trim() !== '');
+    }
+
+    function hideResult() {
+      resultEl.style.display = 'none';
+      resultActionsEl.style.display = 'none';
+      lastComputed = null;
+      lastResultText = '';
+      hideCopyMessage();
+    }
+
+    function renderResult(base, vat, total) {
+      const formattedBase = formatCurrency(base);
+      const formattedVat = formatCurrency(vat);
+      const formattedTotal = formatCurrency(total);
+
+      lastComputed = {
+        modeLabel: mode === 'add' ? 'Добавить НДС' : 'Выделить НДС',
+        date: formatDate(new Date()),
+        base: formattedBase,
+        vat: formattedVat,
+        total: formattedTotal
+      };
+
+      lastResultText = `База: ${formattedBase}
+НДС 22%: ${formattedVat}
+Итого: ${formattedTotal}`;
+
+      resultEl.innerHTML = `
+        <div class="section-title">Результат расчёта</div>
+        <div class="result-grid">
+          <div class="result-row">
+            <span class="result-label">База</span>
+            <span class="result-value" data-role="base">${formattedBase}</span>
+          </div>
+          <div class="result-row">
+            <span class="result-label">НДС 22%</span>
+            <span class="result-value" data-role="vat">${formattedVat}</span>
+          </div>
+          <div class="result-row total">
+            <span class="result-label">Итого</span>
+            <span class="result-value" data-role="total">${formattedTotal}</span>
+          </div>
+        </div>
+      `;
+
+      resultEl.style.display = 'block';
+      resultActionsEl.style.display = 'flex';
+
+      
+    }
+
+    function autoCalculate() {
+      const raw = input.value.trim();
+      const value = parseFloat(raw);
+
+      if (!raw || Number.isNaN(value) || value < 0) {
+        hideResult();
+        return;
+      }
+
+      let base, vat, total;
+      if (mode === 'add') {
+        base = value;
+        vat = value * 0.22;
+        total = value + vat;
+      } else {
+        total = value;
+        base = value / 1.22;
+        vat = value - base;
+      }
+
+      renderResult(base, vat, total);
+    }
+
+    function clearInput() {
+      input.value = '';
+      updateClearInputVisibility();
+      hideResult();
+      input.focus();
+    }
+
+    function copyResult() {
+      if (!lastResultText) return;
+      navigator.clipboard.writeText(lastResultText)
+        .then(showCopyMessage)
+        .catch(() => alert('Не удалось скопировать результат'));
+    }
+
+    function clearHistory() {
+      localStorage.removeItem(historyKey);
+      renderHistory();
+    }
+
+    addBtn.addEventListener('click', () => {
+      mode = 'add';
+      updateModeButtons();
+      autoCalculate();
+    });
+
+    extractBtn.addEventListener('click', () => {
+      mode = 'extract';
+      updateModeButtons();
+      autoCalculate();
+    });
+
+    input.addEventListener('input', () => {
+      updateClearInputVisibility();
+      autoCalculate();
+    });
+
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        clearInput();
+        return;
+      }
+      if (e.key === 'Enter' && lastComputed) {
+        addToHistory({ ...lastComputed, date: formatDate(new Date()) });
+      }
+    });
+
+    clearInputBtn.addEventListener('click', clearInput);
+    copyBtn.addEventListener('click', copyResult);
+    saveMobileBtn.addEventListener('click', () => {
+      if (!lastComputed) return;
+      addToHistory({ ...lastComputed, date: formatDate(new Date()) });
+    });
+    clearHistoryBtn.addEventListener('click', clearHistory);
+
+    function stabilizeMobileViewport() {
+      if (window.innerWidth > 520) return;
+      const active = document.activeElement;
+      if (active === input) {
+        requestAnimationFrame(() => {
+          setTimeout(() => {
+            input.scrollIntoView({ block: 'center', behavior: 'smooth' });
+          }, 120);
+        });
+      }
+    }
+
+    input.addEventListener('focus', stabilizeMobileViewport);
+    window.addEventListener('resize', stabilizeMobileViewport);
+
+    updateModeButtons();
+    updateClearInputVisibility();
+    renderHistory();
+  </script>
+</body>
+</html>
